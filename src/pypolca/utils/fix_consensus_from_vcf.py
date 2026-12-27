@@ -37,9 +37,9 @@ def fix_consensus_from_vcf(
             f"≥{homopolymers} bp homopolymers."
         )
 
-    rseq = {}
     ctg, seq = "", ""
     rseq = {}
+    headers = {}  # full header lines, so descriptions are kept in the output
 
     with open(ref_contigs, "r") as file:
         for line in file:
@@ -47,7 +47,9 @@ def fix_consensus_from_vcf(
             if line.startswith(">"):
                 if seq:
                     rseq[ctg] = seq
-                ctg = line[1:].split()[0]
+                header = line[1:].strip()
+                ctg = header.split()[0]
+                headers[ctg] = header
                 seq = ""
             else:
                 seq += line
@@ -176,7 +178,10 @@ def fix_consensus_from_vcf(
 
         records = []
         for contig, sequence in rseq.items():
-            record = SeqIO.SeqRecord(seq=Seq(sequence), id=contig, description="")
+            # Biopython writes the description as is if it starts with the id
+            record = SeqIO.SeqRecord(
+                seq=Seq(sequence), id=contig, description=headers[contig]
+            )
             records.append(record)
 
         with open(out_fasta, "w") as output_file:

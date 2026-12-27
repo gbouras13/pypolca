@@ -1,6 +1,12 @@
 History
 =======
 
+0.5.1 (2026-12-28)
+------------------
+
+* Fixes [#37](https://github.com/gbouras13/pypolca/issues/37) - FASTA descriptions (anything after the sequence ID in the header, such as the metadata added by `shovill` and `canu`) are now kept in the corrected FASTA. Thanks @tseemann for reporting.
+* Descriptions are copied verbatim, so values such as `len=` describe the input contig and are not updated if polishing changes its length.
+
 0.5.0 (2026-09-09)
 ------------------
 
