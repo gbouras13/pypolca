@@ -125,3 +125,35 @@ def test_is_homopolymer_change_7():
     assert not ihc("", "", 4)
     assert not ihc("ACGCG", "ACGCG", 4)
     assert not ihc("TCGAAAAAAAAAAATG", "TCGAAAAAAAAAAATG", 4)
+
+
+def test_fix_consensus_keeps_fasta_descriptions(tmp_path):
+    """
+    Descriptions after the sequence ID are kept, on both changed and unchanged contigs
+    """
+    ref = tmp_path / "ref.fasta"
+    vcf = tmp_path / "variants.vcf"
+    out = tmp_path / "out.fasta"
+    ref.write_text(
+        ">ctg1 cov=44.1  len=8\nACGTACGT\n"
+        ">ctg2\nACGTACGT\n"
+        ">ctg3 cov=2.0 circular=true\nGGGGCCCC\n"
+    )
+    fmt = "GT:DP:AD:RO:QR:AO:QA:GL"
+    sample = "1/1:10:0,10:0:0:10:300:-1,0"
+    vcf.write_text(
+        "##fileformat=VCFv4.2\n"
+        f"ctg1\t2\t.\tC\tT\t100\t.\t.\t{fmt}\t{sample}\n"
+        f"ctg2\t3\t.\tG\tA\t100\t.\t.\t{fmt}\t{sample}\n"
+    )
+
+    subs, indels = pypolca.utils.fix_consensus_from_vcf.fix_consensus_from_vcf(
+        ref, vcf, out, min_alt=2, min_ratio=2.0, homopolymers=None
+    )
+
+    assert (subs, indels) == (2, 0)
+    assert out.read_text() == (
+        ">ctg1 cov=44.1  len=8\nATGTACGT\n"
+        ">ctg2\nACATACGT\n"
+        ">ctg3 cov=2.0 circular=true\nGGGGCCCC\n"
+    )
